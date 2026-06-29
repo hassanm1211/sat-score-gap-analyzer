@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>California vs Texas — Price Comparison Portfolio</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ca-primary: #003366;
+      --ca-accent:  #ffb700;
+      --tx-primary: #bf0a30;
+      --tx-accent:  #002868;
+      --bg:         #f4f6fa;
+      --card-bg:    #ffffff;
+      --text:       #1a1a2e;
+      --muted:      #6b7280;
+      --radius:     12px;
+      --shadow:     0 2px 16px rgba(0,0,0,.09);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Hero ── */
+    header {
+      background: linear-gradient(135deg, var(--ca-primary) 0%, #004080 50%, var(--tx-primary) 100%);
+      color: #fff;
+      text-align: center;
+      padding: 64px 24px 52px;
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+    header p {
+      font-size: 1.1rem;
+      opacity: .85;
+      max-width: 620px;
+      margin: 0 auto 28px;
+    }
+
+    .state-badges {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 40px;
+      padding: 8px 20px;
+      font-weight: 700;
+      font-size: .95rem;
+      backdrop-filter: blur(4px);
+    }
+    .badge-dot { width: 14px; height: 14px; border-radius: 50%; }
+    .badge-ca .badge-dot { background: var(--ca-accent); }
+    .badge-tx .badge-dot { background: #ff6b6b; }
+
+    /* ── Layout ── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    section { margin-bottom: 56px; }
+    section h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    section h2::after {
+      content: '';
+      flex: 1;
+      height: 2px;
+      background: linear-gradient(to right, #e5e7eb, transparent);
+      border-radius: 1px;
+    }
+
+    /* ── KPI row ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      text-align: center;
+      border-top: 4px solid transparent;
+    }
+    .kpi-card.ca { border-top-color: var(--ca-primary); }
+    .kpi-card.tx { border-top-color: var(--tx-primary); }
+    .kpi-label {
+      font-size: .75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .kpi-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .kpi-card.ca .kpi-value { color: var(--ca-primary); }
+    .kpi-card.tx .kpi-value { color: var(--tx-primary); }
+    .kpi-sub {
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    /* ── Chart cards ── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 24px;
+    }
+    .chart-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .chart-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .chart-card .chart-sub {
+      font-size: .82rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .chart-wrap { position: relative; height: 280px; }
+    .chart-wrap-tall { position: relative; height: 360px; }
+
+    /* ── Full-width chart card ── */
+    .chart-card.full { grid-column: 1 / -1; }
+
+    /* ── Insight box ── */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .insight-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      border-left: 4px solid;
+    }
+    .insight-card.positive { border-left-color: #16a34a; }
+    .insight-card.negative { border-left-color: var(--tx-primary); }
+    .insight-card.neutral  { border-left-color: var(--ca-primary); }
+    .insight-title {
+      font-size: .85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .insight-body {
+      font-size: .82rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: .8rem;
+      color: var(--muted);
+      border-top: 1px solid #e5e7eb;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>California vs Texas<br>Price Comparison</h1>
+  <p>A data-driven look at how the cost of living, housing, and everyday expenses differ between the two largest U.S. states.</p>
+  <div class="state-badges">
+    <span class="badge badge-ca"><span class="badge-dot"></span>California</span>
+    <span class="badge badge-tx"><span class="badge-dot"></span>Texas</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── Key Numbers ── -->
+  <section>
+    <h2>At a Glance</h2>
+    <div class="kpi-grid">
+      <div class="kpi-card ca">
+        <div class="kpi-label">CA Median Home</div>
+        <div class="kpi-value">$793K</div>
+        <div class="kpi-sub">2024 statewide median</div>
+      </div>
+      <div class="kpi-card tx">
+        <div class="kpi-label">TX Median Home</div>
+        <div class="kpi-value">$310K</div>
+        <div class="kpi-sub">2024 statewide median</div>
+      </div>
+      <div class="kpi-card ca">
+        <div class="kpi-label">CA Median Rent (1BR)</div>
+        <div class="kpi-value">$2,400</div>
+        <div class="kpi-sub">Monthly, statewide avg</div>
+      </div>
+      <div class="kpi-card tx">
+        <div class="kpi-label">TX Median Rent (1BR)</div>
+        <div class="kpi-value">$1,450</div>
+        <div class="kpi-sub">Monthly, statewide avg</div>
+      </div>
+      <div class="kpi-card ca">
+        <div class="kpi-label">CA Household Income</div>
+        <div class="kpi-value">$91K</div>
+        <div class="kpi-sub">Median annual</div>
+      </div>
+      <div class="kpi-card tx">
+        <div class="kpi-label">TX Household Income</div>
+        <div class="kpi-value">$72K</div>
+        <div class="kpi-sub">Median annual</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Housing by City ── -->
+  <section>
+    <h2>Median Home Prices by Major City</h2>
+    <div class="chart-grid">
+      <div class="chart-card full">
+        <h3>Median Home Sale Price (2024)</h3>
+        <p class="chart-sub">Major metropolitan areas — California (blue) vs Texas (red)</p>
+        <div class="chart-wrap-tall">
+          <canvas id="homePriceChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Rent + CoL ── -->
+  <section>
+    <h2>Rent &amp; Cost of Living</h2>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Monthly Rent — 1-Bedroom</h3>
+        <p class="chart-sub">City center average, 2024</p>
+        <div class="chart-wrap">
+          <canvas id="rentChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Cost of Living Index</h3>
+        <p class="chart-sub">U.S. national average = 100</p>
+        <div class="chart-wrap">
+          <canvas id="colChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Category breakdown ── -->
+  <section>
+    <h2>Monthly Expense Breakdown</h2>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>Average Monthly Household Costs</h3>
+        <p class="chart-sub">Estimated for a 2-person household</p>
+        <div class="chart-wrap-tall">
+          <canvas id="expenseChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Income vs Expenses</h3>
+        <p class="chart-sub">Monthly median household income vs total estimated costs</p>
+        <div class="chart-wrap-tall">
+          <canvas id="incomeExpenseChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Tax ── -->
+  <section>
+    <h2>Tax Snapshot</h2>
+    <div class="chart-grid">
+      <div class="chart-card">
+        <h3>State Income Tax Rates</h3>
+        <p class="chart-sub">Marginal top-bracket rate (2024)</p>
+        <div class="chart-wrap">
+          <canvas id="taxChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Property Tax Rate</h3>
+        <p class="chart-sub">Effective average property tax rate (%)</p>
+        <div class="chart-wrap">
+          <canvas id="propTaxChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Insights ── -->
+  <section>
+    <h2>Key Takeaways</h2>
+    <div class="insight-grid">
+      <div class="insight-card negative">
+        <div class="insight-title">Housing Costs 2.5× Higher in CA</div>
+        <div class="insight-body">The median California home ($793K) costs 2.5× more than the Texas median ($310K). San Francisco at $1.2M is nearly 4× Dallas at $320K.</div>
+      </div>
+      <div class="insight-card negative">
+        <div class="insight-title">Rent Gap: $950/Month</div>
+        <div class="insight-body">California renters pay an average of $950 more per month than Texas renters — that's $11,400 per year going exclusively to housing overhead.</div>
+      </div>
+      <div class="insight-card neutral">
+        <div class="insight-title">TX Has No State Income Tax</div>
+        <div class="insight-body">Texas charges zero state income tax, while California's top marginal rate reaches 13.3%. However, Texas offsets this with higher property taxes (~1.8% vs CA's ~0.7%).</div>
+      </div>
+      <div class="insight-card neutral">
+        <div class="insight-title">Higher CA Income Doesn't Close Gap</div>
+        <div class="insight-body">California median household income ($91K) exceeds Texas ($72K) by 26%, but the cost-of-living index difference (142 vs 93) outpaces that income advantage.</div>
+      </div>
+      <div class="insight-card positive">
+        <div class="insight-title">TX Leaves More Disposable Income</div>
+        <div class="insight-body">After accounting for typical expenses, a Texas household retains roughly $800–$1,200/month more in disposable income than a comparable California household.</div>
+      </div>
+      <div class="insight-card positive">
+        <div class="insight-title">Austin Narrows the Gap</div>
+        <div class="insight-body">Austin's median home price ($490K) and rents are significantly higher than other Texas cities, reflecting tech-sector demand — but still well below San Francisco or Los Angeles.</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Data sources: U.S. Census Bureau, Zillow Research, Numbeo Cost of Living Index, Tax Foundation (2024). For informational purposes only.
+</footer>
+
+<script>
+  Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+  Chart.defaults.color = '#6b7280';
+
+  const CA = '#003366';
+  const CA2 = 'rgba(0,51,102,.75)';
+  const TX = '#bf0a30';
+  const TX2 = 'rgba(191,10,48,.75)';
+
+  // ── Helper: gradient fill ──────────────────────────────────────────────
+  function mkGrad(ctx, color, alpha1 = .25, alpha2 = .02) {
+    const g = ctx.createLinearGradient(0, 0, 0, 300);
+    g.addColorStop(0, color.replace(')', `, ${alpha1})`).replace('rgb', 'rgba'));
+    g.addColorStop(1, color.replace(')', `, ${alpha2})`).replace('rgb', 'rgba'));
+    return g;
+  }
+
+  // ── 1. Home Prices by City ─────────────────────────────────────────────
+  new Chart(document.getElementById('homePriceChart'), {
+    type: 'bar',
+    data: {
+      labels: [
+        'San Francisco', 'San Jose', 'Los Angeles', 'San Diego',
+        'Sacramento', 'Fresno',
+        'Austin', 'Dallas', 'Houston', 'San Antonio', 'El Paso', 'Fort Worth'
+      ],
+      datasets: [{
+        label: 'California',
+        data: [1200000, 1050000, 850000, 800000, 520000, 310000, null, null, null, null, null, null],
+        backgroundColor: CA,
+        borderRadius: 6,
+        barThickness: 28,
+      },{
+        label: 'Texas',
+        data: [null, null, null, null, null, null, 490000, 320000, 295000, 258000, 180000, 305000],
+        backgroundColor: TX,
+        borderRadius: 6,
+        barThickness: 28,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` $${(ctx.raw/1000).toFixed(0)}K`
+          }
+        }
+      },
+      scales: {
+        y: {
+          ticks: {
+            callback: v => `$${(v/1000).toFixed(0)}K`
+          },
+          grid: { color: '#f0f0f0' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ── 2. Monthly Rent ────────────────────────────────────────────────────
+  new Chart(document.getElementById('rentChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Los Angeles', 'San Francisco', 'San Diego', 'Sacramento', 'Dallas', 'Houston', 'Austin', 'San Antonio'],
+      datasets: [{
+        label: 'Monthly Rent ($)',
+        data: [2400, 3200, 2200, 1600, 1600, 1400, 1800, 1200],
+        backgroundColor: [CA,CA,CA,CA,TX,TX,TX,TX],
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()}/mo` } }
+      },
+      scales: {
+        x: { ticks: { callback: v => `$${v.toLocaleString()}` }, grid: { color: '#f0f0f0' } },
+        y: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ── 3. Cost of Living Index ────────────────────────────────────────────
+  new Chart(document.getElementById('colChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Overall', 'Housing', 'Food & Grocery', 'Transportation', 'Healthcare', 'Utilities'],
+      datasets: [{
+        label: 'California',
+        data: [142, 207, 113, 120, 115, 102],
+        borderColor: CA, backgroundColor: 'rgba(0,51,102,.15)',
+        borderWidth: 2, pointBackgroundColor: CA,
+      },{
+        label: 'Texas',
+        data: [93, 83, 95, 100, 105, 97],
+        borderColor: TX, backgroundColor: 'rgba(191,10,48,.12)',
+        borderWidth: 2, pointBackgroundColor: TX,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        r: {
+          beginAtZero: false, min: 60, max: 220,
+          ticks: { stepSize: 40, font: { size: 10 } },
+          grid: { color: '#e5e7eb' },
+          pointLabels: { font: { size: 11 } }
+        }
+      }
+    }
+  });
+
+  // ── 4. Monthly Expense Breakdown ──────────────────────────────────────
+  new Chart(document.getElementById('expenseChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Housing', 'Food', 'Transport', 'Healthcare', 'Utilities', 'Childcare'],
+      datasets: [{
+        label: 'California',
+        data: [2900, 900, 700, 550, 280, 1800],
+        backgroundColor: CA, borderRadius: 5,
+      },{
+        label: 'Texas',
+        data: [1600, 760, 580, 500, 260, 1400],
+        backgroundColor: TX, borderRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()}/mo` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => `$${v.toLocaleString()}` }, grid: { color: '#f0f0f0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ── 5. Income vs Expenses ─────────────────────────────────────────────
+  new Chart(document.getElementById('incomeExpenseChart'), {
+    type: 'bar',
+    data: {
+      labels: ['California', 'Texas'],
+      datasets: [{
+        label: 'Monthly Income',
+        data: [7583, 6000],
+        backgroundColor: ['rgba(0,51,102,.85)', 'rgba(191,10,48,.85)'],
+        borderRadius: 6,
+      },{
+        label: 'Est. Monthly Expenses',
+        data: [7130, 5100],
+        backgroundColor: ['rgba(0,51,102,.35)', 'rgba(191,10,48,.35)'],
+        borderRadius: 6,
+        borderWidth: 2,
+        borderColor: [CA, TX],
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()}/mo` } }
+      },
+      scales: {
+        y: { ticks: { callback: v => `$${v.toLocaleString()}` }, grid: { color: '#f0f0f0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ── 6. State Income Tax ───────────────────────────────────────────────
+  new Chart(document.getElementById('taxChart'), {
+    type: 'bar',
+    data: {
+      labels: ['California', 'Texas'],
+      datasets: [{
+        label: 'Top Marginal State Income Tax Rate (%)',
+        data: [13.3, 0],
+        backgroundColor: [CA, TX],
+        borderRadius: 8,
+        barThickness: 60,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw}%` } }
+      },
+      scales: {
+        y: { max: 16, ticks: { callback: v => `${v}%` }, grid: { color: '#f0f0f0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // ── 7. Property Tax ───────────────────────────────────────────────────
+  new Chart(document.getElementById('propTaxChart'), {
+    type: 'bar',
+    data: {
+      labels: ['California', 'Texas'],
+      datasets: [{
+        label: 'Effective Property Tax Rate (%)',
+        data: [0.71, 1.80],
+        backgroundColor: [CA, TX],
+        borderRadius: 8,
+        barThickness: 60,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw}%` } }
+      },
+      scales: {
+        y: { max: 2.5, ticks: { callback: v => `${v}%` }, grid: { color: '#f0f0f0' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+</script>
+</body>
+</html>
